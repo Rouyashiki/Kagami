@@ -1197,6 +1197,7 @@ int handle_module(output::Context& destination, Arguments args) {
             return 1;
         }
         const auto replayable = mount::kasumi::replayable_module_ids();
+        const bool mounting_disabled = mount::recovery_mounting_disabled();
         const auto cfg = current_config();
         const fs::path module_root =
             cfg.module_dir.empty() ? modules_dir() : fs::path(std::string_view(cfg.module_dir));
@@ -1301,11 +1302,14 @@ int handle_module(output::Context& destination, Arguments args) {
                 return 1;
             }
             const auto module_rules = rule_map.find(id);
-            std::string_view strategy = candidate.kasumi_boot ? "kasumi" : plan.select(live);
-            if (has_update && retain_runtime && !recorded->second.backend.empty())
-                strategy = recorded->second.backend;
-            else if (has_update && (inactive || !live.has_prop))
-                strategy = "none";
+            std::string_view strategy = "none";
+            if (!mounting_disabled) {
+                strategy = candidate.kasumi_boot ? "kasumi" : plan.select(live);
+                if (has_update && retain_runtime && !recorded->second.backend.empty())
+                    strategy = recorded->second.backend;
+                else if (has_update && (inactive || !live.has_prop))
+                    strategy = "none";
+            }
             if (!first) {
                 output::out(destination, ',');
             }

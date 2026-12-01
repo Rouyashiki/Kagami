@@ -345,6 +345,22 @@ void test_module_apply() {
     result = kagami::run_command_capture(invalid, destination);
     require(result.exit_code != 0, "reject invalid module identifier");
 }
+
+void test_bootloop_disabled_strategy() {
+    const Fixture fixture;
+    const auto live = fixture.path / "custom-modules";
+    file(fixture.path / "config.json", "{\"moduledir\":\"" + live.string() + "\"}");
+    fixture.module("payload", "system");
+    command({"module", "set-mode", "payload", "magic"});
+    require(module_rows(false).at("payload").object_value.at("strategy").string_value == "magic",
+            "expected strategy before bootloop disable");
+    file(fixture.path / "run/mount_disabled", "\n");
+    require(module_rows(false).at("payload").object_value.at("strategy").string_value == "none",
+            "bootloop protection must report strategy=none");
+    command({"recovery", "reset"});
+    require(module_rows(false).at("payload").object_value.at("strategy").string_value == "magic",
+            "recovery reset restores configured strategy");
+}
 }  // namespace
 int main() {
     try {
@@ -354,6 +370,7 @@ int main() {
         test_partition_scan();
         test_partition_command();
         test_module_apply();
+        test_bootloop_disabled_strategy();
         std::cout << "module list fixtures passed\n";
         return 0;
     } catch (const std::exception& error) {

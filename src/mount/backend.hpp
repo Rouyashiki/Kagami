@@ -91,6 +91,7 @@ bool unmount_all(const Config& config);
 // boot reaches boot_completed; recovery_reset() re-enables after a trip.
 void recovery_boot_completed();
 void recovery_reset();
+bool recovery_mounting_disabled();
 std::string recovery_status_json();
 
 }  // namespace kagami::mount

@@ -460,7 +460,7 @@ MountReport mount_all_enabled_impl(const Config& config) {
     // and cleared by recovery_boot_completed() once boot_completed is reached.
     std::error_code ec;
     fs::create_directories(recovery_attempts_file().parent_path(), ec);
-    if (fs::exists(recovery_disabled_file(), ec)) {
+    if (recovery_mounting_disabled()) {
         bool deactivate_ok = true;
         if (kasumi_present) {
             std::string error;
@@ -473,6 +473,8 @@ MountReport mount_all_enabled_impl(const Config& config) {
         report.detail =
             deactivate_ok ? "mounting disabled by bootloop protection; run 'kagamid recovery reset'"
                           : "mounting disabled, but Kasumi cleanup failed (see controller log)";
+        fsutil::mlog(report.detail,
+                     deactivate_ok ? logging::Level::Warning : logging::Level::Error);
         return report;
     }
     const int attempts = read_boot_attempts();
@@ -492,6 +494,8 @@ MountReport mount_all_enabled_impl(const Config& config) {
                 ? "bootloop protection tripped after " + std::to_string(attempts) +
                       " unconfirmed boots; mounting disabled (run 'kagamid recovery reset')"
                 : "bootloop protection tripped, but Kasumi cleanup failed (see controller log)";
+        fsutil::mlog(report.detail,
+                     deactivate_ok ? logging::Level::Warning : logging::Level::Error);
         return report;
     }
     write_boot_attempts(attempts + 1);
@@ -754,9 +758,13 @@ void recovery_reset() {
     fs::remove(recovery_disabled_file(), ec);
 }
 
-std::string recovery_status_json() {
+bool recovery_mounting_disabled() {
     std::error_code ec;
-    const bool disabled = fs::exists(recovery_disabled_file(), ec);
+    return fs::exists(recovery_disabled_file(), ec) || static_cast<bool>(ec);
+}
+
+std::string recovery_status_json() {
+    const bool disabled = recovery_mounting_disabled();
     std::ostringstream out;
     out << "{\"boot_attempts\":" << read_boot_attempts() << ",\"max_attempts\":" << kMaxBootAttempts
         << ",\"mounting_disabled\":" << (disabled ? "true" : "false") << "}";
