@@ -190,3 +190,21 @@ test('uppercase native HIDE rules are rendered as confirmed active', () => {
   assert.match(renderPage(state), /Confirmed active/);
   assert.doesNotMatch(renderPage(state), /not observed as active/);
 });
+
+test('status page renders bootloop recovery notice and reset button only when disabled', () => {
+  const { state } = createStore({});
+  Object.assign(state, { route: { tab: 'status', view: '' } });
+  state.resources.system = { ready: true, loading: false, error: '', data: { kasumiAvailable: true, kasumiMismatch: false } };
+  state.resources.modules = { ready: true, loading: false, error: '', data: [] };
+  state.resources.storage = { ready: true, loading: false, error: '', data: {} };
+  state.resources.lkm = { ready: true, loading: false, error: '', data: { builtin: true } };
+  state.resources.recovery = { ready: true, loading: false, error: '', data: { boot_attempts: 3, max_attempts: 3, mounting_disabled: true } };
+  const disabledHtml = renderPage(state);
+  assert.match(disabledHtml, /Bootloop protection active/);
+  assert.match(disabledHtml, /data-action="recovery-reset"/);
+
+  state.resources.recovery.data.mounting_disabled = false;
+  const enabledHtml = renderPage(state);
+  assert.doesNotMatch(enabledHtml, /Bootloop protection active/);
+  assert.doesNotMatch(enabledHtml, /data-action="recovery-reset"/);
+});

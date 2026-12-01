@@ -30,6 +30,7 @@ export function installHostFixture(options = {}) {
     hides: ["/data/local/tmp/fixture-hidden"], toasts: [],
     kasumiConflicts: options.kasumiConflicts || [],
     logs: "[INFO] Kagami fixture ready\n[WARN] Fixture warning\n[ERROR] Fixture failure detail\n",
+    recovery: { boot_attempts: 0, max_attempts: 3, mounting_disabled: Boolean(options.mountingDisabled) },
     lkm: { loaded: true, builtin: false, autoload: false, kmi_override: "", detected_kmi: "android14-6.1", asset: "kasumi-android14-6.1.ko", last_error: "", unload: { allowed: true, can_unload: true, reason: "" } },
     system: {
       kernel: "6.1.99-android14-fixture", selinux: "Enforcing", mount_base: "/dev/kagami/mirror",
@@ -82,6 +83,8 @@ export function installHostFixture(options = {}) {
     if (verb === "api system") return json(fixture.system);
     if (verb === "api storage") return json({ size: "2.0G", used: "256M", avail: "1.7G", percent: 13, mode: "ext4" });
     if (verb === "api lkm") return json(fixture.lkm);
+    if (verb === "recovery status") return json(fixture.recovery);
+    if (verb === "recovery reset") { fixture.recovery.boot_attempts = 0; fixture.recovery.mounting_disabled = false; return json({ ok: true, action: "reset" }); }
     if (verb === "kasumi version") return json({ kasumi_available: fixture.system.kasumi_available, protocol_version: 18, kernel_version: options.mismatch ? 17 : 18, protocol_mismatch: Boolean(options.mismatch), mismatch_message: options.mismatch ? "Kasumi protocol mismatch" : "", active_modules: options.mismatch ? [] : ["beta_audio"], mount_base: fixture.system.mount_base });
     if (verb === "kasumi list") return json([
       { type: "KASUMI", args: "Protocol: 18" },

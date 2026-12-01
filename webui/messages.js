@@ -84,6 +84,12 @@ const strings = [
   ['ui.pending', 'Working…', '正在处理…'], ['ui.deletePartition', 'Remove this custom partition?', '删除这个自定义分区？'],
   ['ui.kasumiEnableDesc', 'Apply Kasumi features when the kernel supports them', '在内核支持时应用 Kasumi 功能'],
   ['ui.statusDetails', 'System details', '系统详情'], ['ui.mountDetails', 'Mount details', '挂载详情'], ['ui.noHooks', 'No hook information reported', '未报告 Hook 信息'],
+  ['ui.recoveryTitle', 'Bootloop protection active', '启动循环保护已触发'],
+  ['ui.recoveryDesc', 'Module mounting is paused after repeated unconfirmed boots. Reset protection and reboot to restore mounting.', '此前多次启动未完成，模块挂载已暂停。重置保护并重启设备后恢复。'],
+  ['ui.recoveryReset', 'Reset protection', '重置保护'],
+  ['ui.recoveryResetConfirm', 'Reset bootloop protection?', '重置启动循环保护？'],
+  ['ui.recoveryResetConfirmDesc', 'Module mounting will resume on the next boot.', '模块挂载将在下次启动时恢复。'],
+  ['ui.recoveryResetDone', 'Bootloop protection reset. Reboot to restore mounting.', '已重置启动循环保护，请重启设备以恢复挂载。'],
 ];
 export const messages = {
   en: Object.fromEntries(strings.map(([key, en]) => [key, en])),

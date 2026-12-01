@@ -68,14 +68,16 @@ function moduleBadges(module, readFailed = false) {
   return `${pending}<span data-key="runtime-status" data-runtime-state="${e(state)}">${badge(label, failed ? 'danger' : state === 'mounted' ? 'success' : state === 'partial' ? 'warning' : 'muted')}</span>`;
 }
 function status(s) {
-  const system = data(s, 'system'), storage = data(s, 'storage'), lkm = data(s, 'lkm');
+  const system = data(s, 'system'), storage = data(s, 'storage'), lkm = data(s, 'lkm'), recovery = data(s, 'recovery');
   const ready = s.resources.system.ready && !s.resources.system.error;
-  const tone = s.resources.system.error || system.kasumiMismatch ? 'danger' : '';
-  const title = s.resources.system.error ? t('ui.offline') : !ready ? t('ui.loading') : system.kasumiMismatch ? t('status.kasumiMismatch') : t('ui.ready');
+  const recoveryDisabled = s.resources.recovery.ready && !s.resources.recovery.error && recovery.mounting_disabled === true;
+  const tone = s.resources.system.error || system.kasumiMismatch || recoveryDisabled ? 'danger' : '';
+  const title = s.resources.system.error ? t('ui.offline') : !ready ? t('ui.loading') : system.kasumiMismatch ? t('status.kasumiMismatch') : recoveryDisabled ? t('ui.recoveryTitle') : t('ui.ready');
   const count = name => s.resources[name].ready && !s.resources[name].error ? data(s, name, []).length : '—';
   const mounted = s.resources.modules.ready && !s.resources.modules.error ? data(s, 'modules', []).filter(isMounted).length : '—';
   return `${s.preview ? notice(t('ui.preview'), t('ui.previewNote')) : ''}
-    <div class="runtime-overview ${tone}" data-key="overview"><span class="runtime-symbol">${icon(ready ? 'shield-check' : 'circle-alert')}</span><div><h2>${e(title)}</h2><p>${e(ready ? t('ui.connectedDesc') : '')}</p>${s.updated ? `<small>${e(s.updated)}</small>` : ''}</div></div>
+    <div class="runtime-overview ${tone}" data-key="overview"><span class="runtime-symbol">${icon(ready && !recoveryDisabled ? 'shield-check' : 'circle-alert')}</span><div><h2>${e(title)}</h2><p>${e(ready ? t('ui.connectedDesc') : '')}</p>${s.updated ? `<small>${e(s.updated)}</small>` : ''}</div></div>
+    ${recoveryDisabled ? `<div data-key="recovery-notice">${notice(t('ui.recoveryTitle'), t('ui.recoveryDesc'), 'danger', button('recovery-reset', t('ui.recoveryReset'), { disabled: s.mutations['recovery:reset']?.phase === 'saving' }, 'filled'))}</div>` : ''}${mutation(s, 'recovery:reset')}${s.resources.recovery.error ? error(s, 'recovery') : ''}
     ${error(s, 'system')}${error(s, 'modules')}
     <div class="metrics" data-key="metrics"><div class="metric" data-key="mounted-count"><strong>${mounted}</strong><span>${e(t('ui.moduleCount'))}</span></div><div class="metric" data-key="module-count"><strong>${count('modules')}</strong><span>${e(t('ui.moduleTotal'))}</span></div></div>
     ${section(t('ui.mountDetails'), info([[t('status.totalMounts'), ready ? system.mountStats?.total_mounts : null], ['OverlayFS', ready ? system.mountStats?.overlayfs_mounts : null], ['Kasumi', ready ? t(system.kasumiAvailable ? 'ui.available' : 'ui.unavailable') : null], [t('ui.lkmManagement'), s.resources.lkm.error ? t('ui.unknown') : lkm.builtin ? t('ui.builtin') : lkm.loaded === true ? t('kasumi.lkm.loaded') : lkm.loaded === false ? t('kasumi.lkm.notLoaded') : null]]), { key: 'mounts' })}
@@ -200,5 +202,5 @@ export function pageTitle(s) {
 }
 export function pageResources(route) {
   const byView = { module: ['modules'], lkm: ['lkm'], hide: ['userRules', 'rules'], rules: ['rules'], diagnostics: ['system'], storage: ['config', 'storage'], partitions: ['config', 'system'], logs: ['logs'], conflicts: ['conflicts'], about: ['meta'] };
-  return byView[route.view] || ({ status: ['system', 'modules', 'storage', 'lkm'], modules: ['modules'], kasumi: ['config', 'system', 'lkm'], settings: ['config', 'meta'] })[route.tab];
+  return byView[route.view] || ({ status: ['system', 'modules', 'storage', 'lkm', 'recovery'], modules: ['modules'], kasumi: ['config', 'system', 'lkm'], settings: ['config', 'meta'] })[route.tab];
 }

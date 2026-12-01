@@ -56,6 +56,7 @@ function fixture() {
     ],
     runtime: { state: "mounted", backend: "kasumi", reason: null, error: null },
     system: { kernel: "6.1-test", selinux: "Enforcing", kasumi_available: true, kasumi_status: 0, backends: [], mountStats: { total_mounts: 2, overlayfs_mounts: 1 } },
+    recovery: { boot_attempts: 0, max_attempts: 3, mounting_disabled: false },
     lkm: { loaded: true, builtin: false, autoload: false, kmi_override: "", detected_kmi: "android14-6.1", asset: "/asset.ko", last_error: "", unload: { attempted: true, quiesce_supported: true, busy_mask: 4 } },
     commands: [],
     failures: new Map(),
@@ -74,6 +75,8 @@ function fixture() {
       case "api meta": value = { module_id: "kagami", version: "v9.9-test", log_file: "/actual.log" }; break;
       case "api system": value = data.system; break;
       case "api lkm": value = data.lkm; break;
+      case "recovery status": value = data.recovery; break;
+      case "recovery reset": data.recovery.boot_attempts = 0; data.recovery.mounting_disabled = false; value = { ok: true, action: "reset" }; break;
       case "api storage": value = { size: "2G", used: "1G", avail: "1G", percent: 50, mode: "tmpfs" }; break;
       case "kasumi version": value = { protocol_mismatch: false, active_modules: ["visible"] }; break;
       case "module list": value = { modules: data.modules || (data.includeDisabled ? ["visible", "disabled"] : ["visible"]).map(id => ({ id, mode: data.modes[id], bypass: data.bypasses[id] === true, strategy: "kasumi", runtime: data.runtime, rules: data.rules[id] })) }; break;
@@ -477,4 +480,15 @@ test("module apply distinguishes live application, reboot pending, and a persist
   assert.equal((await api.scanModules())[0].bypass, true);
   data.failures.set("module apply", { stdout: "{}" });
   await assert.rejects(api.applyModuleRules("visible"), error => error.configPersisted && /Invalid/.test(error.message));
+});
+
+test("recovery status validates fields and reset clears bootloop state", async () => {
+  const data = fixture();
+  data.recovery = { boot_attempts: 3, max_attempts: 3, mounting_disabled: true };
+  const { api } = await loadApi(data.run);
+  assert.deepEqual(await api.getRecoveryStatus(), { boot_attempts: 3, max_attempts: 3, mounting_disabled: true });
+  await api.resetRecovery();
+  assert.deepEqual(await api.getRecoveryStatus(), { boot_attempts: 0, max_attempts: 3, mounting_disabled: false });
+  data.failures.set("recovery status", { stdout: "{}" });
+  await assert.rejects(api.getRecoveryStatus(), /Invalid/);
 });

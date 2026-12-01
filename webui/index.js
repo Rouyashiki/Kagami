@@ -359,6 +359,10 @@ async function handleAction(target) {
     }, { reload: ['config', 'system'], success: 'ui.nextBoot' }); return;
   }
   if (action === 'kmi-edit') { editKmi(); return; }
+  if (action === 'recovery-reset') {
+    confirmAction(t('ui.recoveryResetConfirm'), t('ui.recoveryResetConfirmDesc'), 'recovery:reset', () => api.resetRecovery(), { reload: ['recovery', 'system', 'modules'], success: 'ui.recoveryResetDone' });
+    return;
+  }
   if (action === 'lkm-load' || action === 'lkm-unload') {
     const lkm = state.resources.lkm;
     if (!lkm.ready || lkm.error || lkm.data.builtin || lkm.data.external_management === false) return;
@@ -455,7 +459,7 @@ if (!state.preview) {
     link.onload = () => { link.media = 'all'; }; document.head.appendChild(link);
   }
 }
-void store.refresh([...new Set(['config', 'system', 'modules', 'storage', 'lkm', 'meta', 'kasumiConflicts', ...pageResources(state.route)])]);
+void store.refresh([...new Set(['config', 'system', 'modules', 'storage', 'lkm', 'recovery', 'meta', 'kasumiConflicts', ...pageResources(state.route)])]);
 if (!state.preview && preference('kagami_experimental_ack', '') !== 'true') {
   showDialog({ title: t('ui.experimental'), body: `<p>${e(t('ui.experimentalBody'))}</p>`, confirm: t('ui.understand'), requiredAck: true, submit() { storePreference('kagami_experimental_ack', 'true'); return true; } });
 }

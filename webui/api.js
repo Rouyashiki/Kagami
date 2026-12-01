@@ -323,6 +323,11 @@ const mockState = {
     last_error: "",
     unload: { attempted: false, quiesce_supported: true },
   },
+  recovery: {
+    boot_attempts: 0,
+    max_attempts: 3,
+    mounting_disabled: false,
+  },
   logs: {
     system: `[INFO] Kagami daemon initialized\n[INFO] tmpfs backend selected\n[DEBUG] active modules: zygisk_next, playintegrityfix`,
     kernel: `[KAGAMIFS] protocol=14 feature_mask=0x1e5\n[KAGAMIFS] tracepoint hooks ready\n[KAGAMIFS] add hide rule /data/adb/magisk`,
@@ -489,6 +494,15 @@ const mockApi = {
     if (typeof on !== "boolean") throw new Error("Autoload must be a boolean");
     mockState.lkmStatus.autoload = Boolean(on);
     mockState.config.lkm_autoload = on;
+  },
+
+  async getRecoveryStatus() {
+    return clone(mockState.recovery);
+  },
+
+  async resetRecovery() {
+    mockState.recovery.boot_attempts = 0;
+    mockState.recovery.mounting_disabled = false;
   },
 };
 
@@ -823,6 +837,24 @@ const realApi = {
   async lkmSetAutoload(on) {
     if (typeof on !== "boolean") throw new Error("Autoload must be a boolean");
     await checkedExec(`${PATHS.BINARY} lkm set-autoload ${on ? "on" : "off"}`);
+  },
+
+  async getRecoveryStatus() {
+    const data = objectResponse(await execJson(`${PATHS.BINARY} recovery status`));
+    if (typeof data.mounting_disabled !== "boolean" ||
+        !Number.isInteger(data.boot_attempts) ||
+        !Number.isInteger(data.max_attempts)) {
+      throw new Error("Invalid recovery status response");
+    }
+    return {
+      boot_attempts: data.boot_attempts,
+      max_attempts: data.max_attempts,
+      mounting_disabled: data.mounting_disabled,
+    };
+  },
+
+  async resetRecovery() {
+    await checkedExec(`${PATHS.BINARY} recovery reset`);
   },
 };
 
